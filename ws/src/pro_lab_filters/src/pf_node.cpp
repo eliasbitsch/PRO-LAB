@@ -12,6 +12,7 @@
 // large extents for global localisation ("kidnapped robot"). With the lidar
 // likelihood-field update wired in (see /map and /scan subs below) the PF
 // can actually *recover* from a kidnap, instead of just dead-reckoning.
+#include <algorithm>
 #include <chrono>
 
 #include <rclcpp/rclcpp.hpp>
@@ -202,7 +203,9 @@ public:
       });
 
     // ── Likelihood-field scan update ───────────────────────────────────
-    scan_subsample_ = static_cast<int>(get_parameter("scan_subsample").as_int());
+    // Clamp: 0 or a negative stride would make the beam loop in onScan()
+    // spin forever (or wrap around) and stall the whole node.
+    scan_subsample_ = std::max(1, static_cast<int>(get_parameter("scan_subsample").as_int()));
     scan_sigma_     = get_parameter("scan_sigma").as_double();
     scan_w_rand_    = get_parameter("scan_w_rand").as_double();
     scan_max_range_ = get_parameter("scan_max_range").as_double();
