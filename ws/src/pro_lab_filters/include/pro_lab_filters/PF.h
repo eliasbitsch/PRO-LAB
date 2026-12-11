@@ -366,8 +366,10 @@ public:
   void setKld(std::size_t n_min, std::size_t n_max,
               double epsilon = 0.05, double z = 2.33,
               double bin_xy = 0.5, double bin_yaw = 0.17) {
-    kld_n_min_ = n_min;
-    kld_n_max_ = n_max;
+    // n_min >= 1 and n_max >= n_min: with n_min == 0 resampleKld() returns
+    // an empty particle set and the next resample indexes an empty vector.
+    kld_n_min_ = std::max<std::size_t>(n_min, 1);
+    kld_n_max_ = std::max(n_max, kld_n_min_);
     kld_eps_   = epsilon;
     kld_z_     = z;
     kld_bin_xy_  = bin_xy;
@@ -379,7 +381,9 @@ private:
   void initCommon(std::size_t num_particles,
                   double motion_noise_v, double motion_noise_w,
                   std::uint64_t seed) {
-    N_ = num_particles;
+    // At least one particle: N_ == 0 would make resampleFixed() read
+    // weights_[0] of an empty vector and estimate() return garbage.
+    N_ = std::max<std::size_t>(num_particles, 1);
     nv_ = motion_noise_v;
     nw_ = motion_noise_w;
     rng_.seed(seed);
