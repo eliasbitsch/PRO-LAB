@@ -29,15 +29,27 @@ public:
   // occupied_threshold` are treated as obstacles; everything else is free
   // (including unknowns, which is conservative - we'd rather under-weight
   // far cells than over-weight them).
+  //
+  // `data_len` is the number of elements behind `data`. A grid whose data
+  // does not cover w*h cells (malformed or truncated /map message), or that
+  // has a non-positive size/resolution, is rejected and leaves the field
+  // invalid instead of reading past the end of the buffer.
   void build(int w, int h, double resolution,
              double origin_x, double origin_y,
-             const std::int8_t * data, int occupied_threshold = 50) {
+             const std::int8_t * data, std::size_t data_len,
+             int occupied_threshold = 50) {
+    if (w <= 0 || h <= 0 || !(resolution > 0.0) || data == nullptr ||
+        data_len < static_cast<std::size_t>(w) * static_cast<std::size_t>(h)) {
+      valid_ = false;
+      dist_.clear();
+      return;
+    }
     w_ = w;
     h_ = h;
     res_ = resolution;
     origin_x_ = origin_x;
     origin_y_ = origin_y;
-    dist_.assign(static_cast<std::size_t>(w * h),
+    dist_.assign(static_cast<std::size_t>(w) * static_cast<std::size_t>(h),
                  std::numeric_limits<float>::infinity());
 
     for (int i = 0; i < w * h; ++i) {

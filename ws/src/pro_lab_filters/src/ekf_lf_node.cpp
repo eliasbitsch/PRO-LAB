@@ -133,7 +133,13 @@ public:
       [this](nav_msgs::msg::OccupancyGrid::SharedPtr m) {
         lf_.build(m->info.width, m->info.height, m->info.resolution,
                   m->info.origin.position.x, m->info.origin.position.y,
-                  m->data.data());
+                  m->data.data(), m->data.size());
+        if (!lf_.valid()) {
+          RCLCPP_ERROR(get_logger(),
+            "ekf_lf: rejected /map (%ux%u @ %.3f m, %zu cells of data)",
+            m->info.width, m->info.height, m->info.resolution, m->data.size());
+          return;
+        }
         RCLCPP_INFO(get_logger(),
             "ekf_lf likelihood-field built: %dx%d @ %.3fm",
             m->info.width, m->info.height, m->info.resolution);

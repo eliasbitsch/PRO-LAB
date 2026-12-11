@@ -224,7 +224,13 @@ public:
       [this](nav_msgs::msg::OccupancyGrid::SharedPtr m) {
         lf_.build(m->info.width, m->info.height, m->info.resolution,
                   m->info.origin.position.x, m->info.origin.position.y,
-                  m->data.data());
+                  m->data.data(), m->data.size());
+        if (!lf_.valid()) {
+          RCLCPP_ERROR(get_logger(),
+            "PF: rejected /map (%ux%u @ %.3f m, %zu cells of data)",
+            m->info.width, m->info.height, m->info.resolution, m->data.size());
+          return;
+        }
         // Hand the same bounds to the PF so augmented-MCL knows where to
         // inject random particles for kidnap recovery.
         const double xmin = m->info.origin.position.x;
