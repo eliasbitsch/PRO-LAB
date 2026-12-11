@@ -11,6 +11,7 @@
 //
 // Single source of truth for rmse: whatever metrics_node publishes is latched
 // into both the timeseries column and the summary.
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -56,7 +57,8 @@ public:
   {
     scenario_ = declare_parameter<std::string>("scenario", "unnamed");
     out_dir_  = declare_parameter<std::string>("out_dir", "/tmp/pro_lab_results");
-    flush_every_ = declare_parameter<int>("flush_every", 10);
+    // Clamp: flush_every <= 0 would divide by zero in the row-count modulo.
+    flush_every_ = std::max(1, static_cast<int>(declare_parameter<int>("flush_every", 10)));
     seed_ = declare_parameter<int>("seed", 0);
     filters_ = declare_parameter<std::vector<std::string>>(
       "filters", std::vector<std::string>{"kf", "ekf", "pf"});
